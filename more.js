@@ -1,20 +1,45 @@
 // Orders, cancellation, search, menu and page extras
-Object.assign(WORDS, {'Order Cancellation':'অর্ডার বাতিল','Cancel Order':'অর্ডার বাতিল করুন','Cancellation requested':'বাতিলের অনুরোধ পাঠানো হয়েছে','Enter your password':'আপনার পাসওয়ার্ড দিন','Confirm':'নিশ্চিত করুন','Delivery details':'ডেলিভারির তথ্য','No orders here.':'এখানে কোনো অর্ডার নেই।'});
-const byProduct = l => [...l.reduce((m, o) => m.set(o.pid + o.price + !!o.cancelRequest, [...(m.get(o.pid + o.price + !!o.cancelRequest) || []), o]), new Map()).values()];
-const orderLine = (g, extra = '') => `<div class="box row">${thumb(g[0].pid)}<div translate="no"><a href="#product/${g[0].pid}">${esc(g[0].name)}</a>${g.length > 1 ? ` <b>×${g.length}</b>` : ''}<br><b>৳${g[0].price * g.length}</b></div>${extra}</div>`;
+Object.assign(WORDS, {'Order Cancellation':'অর্ডার বাতিল','Cancel Order':'অর্ডার বাতিল করুন','Cancellation requested':'বাতিলের অনুরোধ পাঠানো হয়েছে','Enter your password':'আপনার পাসওয়ার্ড দিন','Confirm':'নিশ্চিত করুন','Order details':'অর্ডারের বিস্তারিত','Close':'বন্ধ করুন','Delivery details':'ডেলিভারির তথ্য','No orders here.':'এখানে কোনো অর্ডার নেই।'});
+// Products ordered together make one entry
+const checkoutsOf = l => l.slice().sort((a, b) => b.at - a.at).reduce((list, o) => {
+  const g = list[list.length - 1];
+  if (g && g[g.length - 1].at - o.at < 2000) g.push(o); else list.push([o]);
+  return list;
+}, []);
+const sameProduct = g => [...g.reduce((m, o) => m.set(o.pid + '|' + o.price + !!o.cancelRequest, [...(m.get(o.pid + '|' + o.price + !!o.cancelRequest) || []), o]), new Map()).values()];
+const cancelButton = (list, label) => {
+  const open = list.filter(o => !o.done && !o.cancelRequest);
+  return open.length ? `<button data-cancel onclick="closePopup();askCancel('${open.map(o => o.id)}')">${label}</button>` : '<small>Cancellation requested</small>';
+};
+function orderRow(g, tab) {
+  const names = sameProduct(g).map(x => `${esc(x[0].name)} ×${x.length}`).join(', ');
+  const total = g.reduce((a, o) => a + o.price, 0) + g[0].fee;
+  return `<div class="box row" data-open="${g.map(o => o.id)}" data-tab="${tab}">${thumb(g[0].pid)}<div><span translate="no">${names}</span><br><b>৳${total}</b><br><small>${new Date(g[0].at).toLocaleDateString('en-GB')}</small></div>${tab === 'cancel' ? cancelButton(g, 'Cancel Order') : ''}</div>`;
+}
+const closePopup = () => document.querySelector('dialog.order')?.remove();
+function showOrder(ids, tab) {
+  closePopup();
+  const g = db.orders.filter(o => ids.split(',').includes(o.id));
+  if (!g.length) return;
+  const box = document.createElement('dialog');
+  box.className = 'order';
+  box.innerHTML = `<h2>Order details</h2>${sameProduct(g).map(x => `<div class="box row">${thumb(x[0].pid)}<div translate="no"><a href="#product/${x[0].pid}">${esc(x[0].name)}</a> <b>×${x.length}</b><br><b>৳${x[0].price * x.length}</b></div>${tab === 'cancel' ? cancelButton(x, 'Cancel') : ''}</div>`).join('')}
+<p><span>Delivery</span> ৳${g[0].fee}<br><b class="total"><span>Total</span> ৳${g.reduce((a, o) => a + o.price, 0) + g[0].fee}</b></p>${tab === 'cancel' ? cancelButton(g, 'Cancel Order') : ''} <button onclick="closePopup()">Close</button>`;
+  document.body.append(box); box.showModal();
+}
+addEventListener('hashchange', closePopup);
+app.addEventListener('click', e => {
+  const row = e.target.closest('[data-open]');
+  if (row && !e.target.closest('button')) showOrder(row.dataset.open, row.dataset.tab);
+});
 pages.orders = tab => {
   if (!need()) return '';
   const all = db.orders.filter(o => o.email === me().email);
   const open = all.filter(o => !o.done), late = o => Date.now() - o.at >= 120000, done = all.filter(o => o.done);
-  const lists = {
-    pending: byProduct(open.filter(o => !late(o))).map(g => orderLine(g)),
-    toship: byProduct(open.filter(late)).map(g => orderLine(g)),
-    recent: done.slice().sort((a, b) => b.at - a.at).map(o => orderLine([o])),
-    cancel: byProduct(open).map(g => orderLine(g, g[0].cancelRequest ? '<small>Cancellation requested</small>' : `<button data-cancel onclick="askCancel('${g.map(o => o.id)}')">Cancel Order</button>`))
-  };
+  const lists = {pending: open.filter(o => !late(o)), toship: open.filter(late), recent: done, cancel: open};
   return `<h2>Orders</h2><p><span>Ordered</span>: ${all.length}, <span>Pending</span>: ${open.length}, <span>Delivered</span>: ${done.length}</p>
 <a class="btn" href="#orders/pending">Pendings</a> <a class="btn" href="#orders/toship">To Ship</a> <a class="btn" href="#orders/recent">Recent Orders</a> <a class="btn" href="#orders/cancel">Order Cancellation</a>
-${tab ? lists[tab]?.join('') || '<p>No orders here.</p>' : ''}`;
+${lists[tab] ? checkoutsOf(lists[tab]).map(g => orderRow(g, tab)).join('') || '<p>No orders here.</p>' : ''}`;
 };
 function askCancel(ids) {
   const box = document.createElement('dialog');

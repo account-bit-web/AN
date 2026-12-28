@@ -184,3 +184,5 @@ header b,header.logo b{animation:none}
 body[data-weather] .menu :is(button,.btn){box-shadow:none;text-shadow:none}
 header>button,header>button .ic,.menu .ic{transition:none;transform:none!important}
 .ripple{display:none}
+dialog.order{max-height:82vh;overflow:auto;width:min(94vw,440px);text-align:center}
+dialog.order .box.row{margin:6px 0}

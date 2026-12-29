@@ -23,7 +23,7 @@ function showOrder(ids, tab) {
   if (!g.length) return;
   const box = document.createElement('dialog');
   box.className = 'order';
-  box.innerHTML = `<h2>Order details</h2>${sameProduct(g).map(x => `<div class="box row">${thumb(x[0].pid)}<div translate="no"><a href="#product/${x[0].pid}">${esc(x[0].name)}</a> <b>×${x.length}</b><br><b>৳${x[0].price * x.length}</b></div>${tab === 'cancel' ? cancelButton(x, 'Cancel') : ''}</div>`).join('')}
+  box.innerHTML = `<h2>Order details</h2>${sameProduct(g).map(x => `<div class="box row">${thumb(x[0].pid)}<div translate="no"><a href="#product/${x[0].pid}">${esc(x[0].name)}</a> <b>×${x.length}</b><br><b>৳${x[0].price * x.length}</b></div></div>`).join('')}
 <p><span>Delivery</span> ৳${g[0].fee}<br><b class="total"><span>Total</span> ৳${g.reduce((a, o) => a + o.price, 0) + g[0].fee}</b></p>${tab === 'cancel' ? cancelButton(g, 'Cancel Order') : ''} <button onclick="closePopup()">Close</button>`;
   document.body.append(box); box.showModal();
 }

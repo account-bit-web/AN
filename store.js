@@ -22,6 +22,7 @@ async function load() {
   content.forEach(d => db[d.id] = d.data().items);
   Object.assign(db, {users, orders});
   if (!isAdmin) user ? localStorage.email = user.email : localStorage.removeItem('email');
+  db.cancelled = db.orders.filter(o => o.cancelled).length;
   db.orders = db.orders.filter(o => !o.cancelled).sort((a, b) => a.at - b.at);
   db.orders.forEach(x => known.add(x.id));
   return db;

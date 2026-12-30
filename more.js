@@ -37,7 +37,7 @@ pages.orders = tab => {
   const all = db.orders.filter(o => o.email === me().email);
   const open = all.filter(o => !o.done), late = o => Date.now() - o.at >= 120000, done = all.filter(o => o.done);
   const lists = {pending: open.filter(o => !late(o)), toship: open.filter(late), recent: done, cancel: open};
-  return `<h2>Orders</h2><p><span>Ordered</span>: ${all.length}, <span>Pending</span>: ${open.length}, <span>Delivered</span>: ${done.length}</p>
+  return `<h2>Orders</h2><div class="box counts"><div><b>${all.length}</b><span>Ordered</span></div><div><b>${done.length}</b><span>Delivered</span></div></div>
 <a class="btn" href="#orders/pending">Pendings</a> <a class="btn" href="#orders/toship">To Ship</a> <a class="btn" href="#orders/recent">Recent Orders</a> <a class="btn" href="#orders/cancel">Order Cancellation</a>
 ${lists[tab] ? checkoutsOf(lists[tab]).map(g => orderRow(g, tab)).join('') || '<p>No orders here.</p>' : ''}`;
 };
@@ -122,3 +122,22 @@ document.addEventListener('click', e => {
 ICONS.x = 'M6 6l12 12M18 6L6 18';
 WHERE.x = '[data-cancel],[data-forget]';
 WHERE.box += ',[href="#orders/cancel"]';
+
+// One notification per order, showing its latest step and opening the matching list
+Object.assign(WORDS, {'Shipped':'শিপ করা হয়েছে'});
+alerts = () => {
+  const email = me()?.email;
+  return checkoutsOf(db.orders.filter(o => o.email === email)).map(g => {
+    const counts = g.reduce((m, o) => m.set(o.name, (m.get(o.name) || 0) + 1), new Map());
+    const name = [...counts].map(([n, c]) => `${n} ×${c}`).join(', ');
+    const at = Math.min(...g.map(o => o.at));
+    if (g.every(o => o.done)) return {name, text: 'Delivered', tab: 'recent', at: Math.max(...g.map(o => o.doneAt || o.at))};
+    return Date.now() - at >= 120000 ? {name, text: 'Shipped', tab: 'toship', at: at + 120000} : {name, text: 'Order confirmed', tab: 'pending', at};
+  }).sort((a, b) => b.at - a.at);
+};
+pages.notifications = () => {
+  if (!need()) return '';
+  const l = alerts();
+  localStorage['seen' + me().email] = Date.now();
+  return `<h2>Notifications</h2>${l.map(a => `<a class="box note" href="#orders/${a.tab}"><b>${a.text}</b><br><span translate="no">${esc(a.name)}</span><br><small>${new Date(a.at).toLocaleString(BN ? 'bn-BD' : 'en-GB')}</small></a>`).join('') || '<p>No notifications yet.</p>'}`;
+};

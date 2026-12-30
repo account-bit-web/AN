@@ -192,3 +192,12 @@ dialog.order .box.row{margin:6px 0}
 .bars i+i,i.key.gain{background:var(--hot)}i.key{display:inline-block;height:10px}
 .orders-main{display:block;width:100%;font-size:19px;padding:15px;margin:10px 0;position:relative;overflow:visible}
 .dot{position:absolute;top:-6px;right:6px;min-width:24px;padding:1px 6px;border-radius:999px;background:#e5202e;color:#fff;font-size:13px}
+/* Order counters and notifications */
+.counts{display:flex;justify-content:center}.counts div{flex:1;display:grid}.counts div+div{border-left:1px solid #8885}.counts b{font-size:32px;color:var(--main)}
+a.note{display:block;color:inherit;text-decoration:none}a.note:active{transform:scale(.98)}
+/* Header and bar colours from the first moment */
+header.logo,.bar{background:linear-gradient(#f7efe2,#efe3cc)}
+body[data-weather=winter] header.logo,body[data-weather=winter] .bar{background:linear-gradient(#a9cbe8,#eef6fc)}
+body[data-weather=rainy] header.logo,body[data-weather=rainy] .bar{background:linear-gradient(#4d5a66,#8c99a3)}
+body[data-weather=lightning] header.logo,body[data-weather=lightning] .bar{background:linear-gradient(#10132b,#3a3f6b)}
+body[data-weather=desert] header.logo,body[data-weather=desert] .bar{background:linear-gradient(#9ec9ee,#fbe3b4)}
